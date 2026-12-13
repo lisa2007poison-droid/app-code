@@ -1,0 +1,17 @@
+{
+  "name": "MONTASTIER — Gestion de chantier",
+  "short_name": "MONTASTIER",
+  "description": "Chantiers, plan des réseaux, suivi du linéaire, fournitures — synchronisé avec Supabase.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#05080d",
+  "theme_color": "#05080d",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
