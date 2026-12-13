@@ -3,6 +3,8 @@
 Application web installable (PWA) pour suivre les chantiers, le plan des réseaux, le linéaire posé et les fournitures.
 **Base de données, authentification, photos, documents et exports : Supabase.**
 
+![Aperçu de la refonte](apercu-refonte.png)
+
 ## Ce qui est dans ce dépôt
 
 | Chemin | Rôle |
