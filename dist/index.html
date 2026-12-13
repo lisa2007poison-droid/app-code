@@ -1328,7 +1328,7 @@ A.start=async()=>{
  const cfg=A.config();
  if(!cfg){A.splash(null);A.auth.setup();return}
  let sb=null;
- try{await withTimeout(A.loadScript(A.SB_LIB),20000);sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'mt-auth'},realtime:{params:{eventsPerSecond:20}}})}
+ try{if(!window.supabase||!window.supabase.createClient)await withTimeout(A.loadScript(A.SB_LIB),20000);sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'mt-auth'},realtime:{params:{eventsPerSecond:20}}})}
  catch(e){A.splash(null);A.loadMsg='Bibliothèque Supabase non chargée (hors connexion ?). Rechargez la page avec du réseau.';A.refresh();A.toast(A.loadMsg,'err');return}
  A.sb=sb;
  sb.auth.onAuthStateChange((ev,session)=>{
