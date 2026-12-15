@@ -2,7 +2,7 @@
 (()=>{
 const A=APP,esc=A.esc,num=A.num,ico=A.ico,I=A.I;
 const XLSX_URL='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',PDF_URL='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
-const SECTIONS=[['compte','Mon compte',I.user],['entreprise','Entreprise et logo',I.site],['phototheque','Photothèque',I.img],['utilisateurs','Utilisateurs et rôles',I.user],['droits',"Droits d'accès",I.ok],['reseaux','Réseaux et couleurs',I.layers],['unites','Unités',I.tool],['notifications','Notifications',I.bell],['exports','Exports PDF et Excel',I.dl],['sauvegardes','Sauvegardes',I.cloud],['affichage','Affichage',I.bolt],['historique','Historique des modifications',I.doc],['demo','Données de démonstration',I.plus],['production','Supabase et mise en ligne',I.cloud]];
+const SECTIONS=[['compte','Mon compte',I.user],['entreprise','Entreprise et logo',I.site],['phototheque','Photothèque',I.img],['utilisateurs','Utilisateurs et rôles',I.user],['demandes','Demandes de contact',I.bell],['droits',"Droits d'accès",I.ok],['reseaux','Réseaux et couleurs',I.layers],['unites','Unités',I.tool],['notifications','Notifications',I.bell],['exports','Exports PDF et Excel',I.dl],['sauvegardes','Sauvegardes',I.cloud],['affichage','Affichage',I.bolt],['historique','Historique des modifications',I.doc],['demo','Données de démonstration',I.plus],['production','Supabase et mise en ligne',I.cloud]];
 let sec='compte',el,built=false;
 const canP=()=>A.can('parametres','u')||A.can('parametres','c');
 const who=id=>{if(!id)return'';if(id===A.me.id)return A.me.name||A.me.email||'Vous';const p=A.profils.get(id);return p?(p.nom||p.email):'Utilisateur'};
@@ -22,19 +22,42 @@ function build(){
 function body(){
  if(!el)return;
  A.pageArt(A.$('.phead',el),'parametres','camion');
- A.html(A.$('[data-nav]',el),SECTIONS.map(([k,l,ic])=>`<button data-sec="${k}" aria-current="${sec===k}">${ico(ic||I.doc,1.8)}<span>${l}</span></button>`).join(''));
+ A.html(A.$('[data-nav]',el),SECTIONS.filter(([k])=>k!=='demandes'||canDem()).map(([k,l,ic])=>`<button data-sec="${k}" aria-current="${sec===k}">${ico(ic||I.doc,1.8)}<span>${l}</span></button>`).join(''));
  const b=A.$('[data-b]',el);if(b.contains(document.activeElement)&&document.activeElement.matches('input:not([type=checkbox]):not([type=radio]),select,textarea'))return;
  A.html(b,`<div class="panel lit" data-s="${sec}">${R[sec]()}</div>`);
  if(sec==='exports')loadExports();
+ if(sec==='demandes')loadDem();
 }
 const ro=()=>canP()?'':`<p class="tag or" style="white-space:normal">Lecture seule : seul un administrateur peut modifier cette section (votre profil : ${esc(A.me.role)}).</p>`;
 const note=h=>`<div class="pinfo">${h}</div>`;
 let exportsList=null,exportsT=0;
+/* demandes de contact déposées par le site vitrine (table « demandes ») */
+let dem=null,demT=0,demErr='';
+const canDem=()=>['Administrateur','Conducteur de travaux'].includes(A.me.role);
+async function loadDem(force){
+ if(!A.db||!canDem()||(!force&&dem&&Date.now()-demT<15000))return;demT=Date.now();
+ try{const {data,error}=await A.db.from('demandes').select('*').order('created_at',{ascending:false}).limit(200);if(error)throw error;dem=data||[];demErr=''}
+ catch(e){const m=((e&&e.message)||'')+' '+((e&&e.code)||'');demErr=/42P01|PGRST205|does not exist|schema cache|404/i.test(m)?'missing':(e&&e.message)||'lecture impossible';dem=dem||[]}
+ body();
+}
 async function loadExports(force){
  if(!A.db||(!force&&exportsList&&Date.now()-exportsT<20000))return;exportsT=Date.now();
  try{exportsList=await A.storage.list('exports')}catch(e){exportsList={err:(e&&e.message)||'lecture impossible'}}body();
 }
 const R={
+ demandes(){
+  if(!canDem())return `<h2>Demandes de contact</h2><p>Réservé à l'administrateur et au conducteur de travaux.</p>`;
+  const L=dem,STS=['nouvelle','en cours','traitée','archivée'],nb=L?L.filter(d=>d.statut==='nouvelle').length:0;
+  return `<h2>Demandes de contact <span>${L?L.length+' demande(s)'+(nb?', dont '+nb+' nouvelle(s)':''):''}</span></h2>
+  <p>Les demandes envoyées depuis le formulaire du site vitrine arrivent ici. Changez leur statut au fil du traitement.</p>
+  ${demErr==='missing'?note('La table <b>demandes</b> n\'existe pas encore dans votre projet : exécutez la dernière version de <code>supabase/schema.sql</code> (section Supabase et mise en ligne, bouton Copier le script SQL).'):demErr?`<p class="tag bad" style="white-space:normal">${esc(demErr)}</p>`:''}
+  <div style="margin:4px 0 14px"><button class="b d sm" data-k="refreshDem">Actualiser</button></div>
+  ${!L?'<div class="skel" style="height:80px"></div>':L.length?L.map(d=>`<article class="dem${d.statut==='nouvelle'?' new':''}"><header><b>${esc(d.nom)}</b>${d.organisme?`<span>${esc(d.organisme)}</span>`:''}<time>${A.fmtT(d.created_at)}</time></header>
+   <p class="dm">${esc(d.message)}</p>
+   <div class="dmeta">${d.commune?`<span class="tag">${esc(d.commune)}</span>`:''}${(d.travaux||[]).map(t=>`<span class="tag or">${esc(t)}</span>`).join('')}</div>
+   <footer><a class="b d sm" href="mailto:${esc(d.email)}?subject=${encodeURIComponent('Votre demande de travaux')}">${ico(I.doc)}Répondre à ${esc(d.email)}</a>${d.telephone?`<a class="b d sm" href="tel:${esc(String(d.telephone).replace(/[^\d+]/g,''))}">${esc(d.telephone)}</a>`:''}
+   <select class="inp" data-dst="${esc(d.id)}" aria-label="Statut de la demande" style="max-width:170px">${STS.map(x=>`<option${x===d.statut?' selected':''}>${x}</option>`).join('')}</select>
+   ${A.me.role==='Administrateur'?`<button class="b x sm" data-ddel="${esc(d.id)}" aria-label="Supprimer la demande">${ico(I.trash)}</button>`:''}</footer></article>`).join(''):'<div class="empty">Aucune demande pour l\'instant. Le formulaire de contact du site vitrine les dépose ici.</div>'}`},
  compte(){const p=A.profils.get(A.me.id)||{};const c=A.config()||{};return `<h2>Mon compte</h2>
   <div class="acct"><span class="av">${esc(A.initials(A.me.name||A.me.email))}</span><div><b>${esc(A.me.name||'Sans nom')}</b><small>${esc(A.me.email)}</small><span class="tag or">${esc(A.me.role)}</span></div></div>
   <form data-form="compte"><div class="fgrid"><label class="f h"><span>Nom affiché</span><input class="inp" name="nom" maxlength="80" value="${esc(A.me.name||p.nom||'')}"></label>
@@ -113,11 +136,11 @@ const R={
   <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><button class="b d" data-k="copyGuide">Copier le guide</button><button class="b d" data-k="dlGuide">${ico(I.dl)}Télécharger le guide (.md)</button></div>`}
 };
 const FE=[{k:'nom',l:"Nom de l'entreprise",req:1,def:'MONTASTIER'},{k:'slogan',l:'Activité (sous le logo et sur l\'accueil)',def:'Réseaux · TP · VRD'},{k:'adresse',l:'Adresse'},{k:'telephone',l:'Téléphone',h:1},{k:'email',l:'E-mail',t:'email',h:1},{k:'siret',l:'SIRET',h:1},{k:'responsable',l:'Responsable',h:1}];
-const PROD=[['Base de données PostgreSQL',1,'13 tables Supabase, une ligne JSON par enregistrement, horodatage serveur'],['Authentification',1,'Supabase Auth : mot de passe, lien magique, réinitialisation, invitations par e-mail'],['Rôles et droits côté serveur',1,'Politiques RLS calquées sur la matrice des droits ; premier compte = administrateur'],['Temps réel',1,'Les modifications des collègues apparaissent instantanément (Supabase Realtime)'],['Photos, documents, fonds de plan',1,'Supabase Storage (compartiments privés, liens signés temporaires), compression avant envoi'],['Exports PDF / Excel / sauvegardes',1,'Générés sur l\'appareil, archivés dans le compartiment « exports »'],['Hors connexion',1,'Cache local de la base, file d\'attente des écritures et des photos, fusion des conflits'],['Application installable',1,'Manifeste + service worker : « Ajouter à l\'écran d\'accueil » une fois hébergée en HTTPS'],['Fonds de carte IGN / OpenStreetMap',1,'Photos aériennes et Plan IGN (Géoplateforme), OpenStreetMap ; grille de secours hors ligne'],['GPS',1,'Géolocalisation du navigateur (HTTPS requis)'],['Notifications push / e-mail',0,'À brancher sur une Edge Function Supabase']];
+const PROD=[['Base de données PostgreSQL',1,'13 tables Supabase, une ligne JSON par enregistrement, horodatage serveur'],['Authentification',1,'Supabase Auth : mot de passe, lien magique, réinitialisation, invitations par e-mail'],['Rôles et droits côté serveur',1,'Politiques RLS calquées sur la matrice des droits ; premier compte = administrateur'],['Temps réel',1,'Les modifications des collègues apparaissent instantanément (Supabase Realtime)'],['Photos, documents, fonds de plan',1,'Supabase Storage (compartiments privés, liens signés temporaires), compression avant envoi'],['Exports PDF / Excel / sauvegardes',1,'Générés sur l\'appareil, archivés dans le compartiment « exports »'],['Hors connexion',1,'Cache local de la base, file d\'attente des écritures et des photos, fusion des conflits'],['Application installable',1,'Manifeste + service worker : « Ajouter à l\'écran d\'accueil » une fois hébergée en HTTPS'],['Fonds de carte IGN / OpenStreetMap',1,'Photos aériennes et Plan IGN (Géoplateforme), OpenStreetMap ; grille de secours hors ligne'],['GPS',1,'Géolocalisation du navigateur (HTTPS requis)'],['Site vitrine et demandes de contact',1,'Formulaire du site → table « demandes » (dépôt seul pour le public), traitement dans Paramètres'],['Notifications push / e-mail',0,'À brancher sur une Edge Function Supabase']];
 const GUIDE=`1. Créer un projet sur supabase.com (offre gratuite suffisante pour démarrer).
 2. SQL Editor → coller et exécuter supabase/schema.sql (bouton « Copier le
    script SQL » ci-dessus). Le script est rejouable sans risque.
-   Il crée : 13 tables, la table profils, les fonctions mt_role / mt_can,
+   Il crée : 13 tables, les tables profils et demandes, mt_role / mt_can,
    les politiques RLS, le temps réel et 3 compartiments privés
    (photos, documents, exports).
 3. Authentication → URL Configuration : mettre l'adresse publique de
@@ -128,9 +151,12 @@ const GUIDE=`1. Créer un projet sur supabase.com (offre gratuite suffisante pou
    et inviter chaque personne (Authentication → Users → Invite),
    ou garder l'inscription ouverte : sans rôle attribué, un nouveau
    compte n'est que « Compagnon ».
-5. Héberger le dossier dist/ (index.html, sw.js, manifest.webmanifest)
+5. Héberger le dossier site/dist/ : le site vitrine à la racine et
+   l'application dans app/ (ou seulement dist/ pour l'application seule)
    sur Netlify, Vercel, Cloudflare Pages ou GitHub Pages (HTTPS
    obligatoire pour le GPS, l'appareil photo et l'installation).
+   Dans site/dist/config.js, renseigner l'URL et la clé anon pour que
+   le formulaire de contact dépose les demandes dans Supabase.
 6. Facultatif : renseigner MT_SUPABASE_URL et MT_SUPABASE_ANON_KEY en
    tête de src/js/core.js puis « node build.mjs » pour que personne
    n'ait à saisir la configuration. La clé « anon » est publique par
@@ -142,7 +168,7 @@ const GUIDE=`1. Créer un projet sur supabase.com (offre gratuite suffisante pou
 
 /* ---------- actions ---------- */
 async function onClick(e){
- const s=e.target.closest('[data-sec]');if(s){sec=s.dataset.sec;body();A.$('[data-b]',el).scrollIntoView({behavior:'smooth',block:'nearest'});return}
+ const s=e.target.closest('[data-sec]');if(s){sec=s.dataset.sec;body();if(sec==='demandes')loadDem(true);A.$('[data-b]',el).scrollIntoView({behavior:'smooth',block:'nearest'});return}
  const th=e.target.closest('[data-th]');if(th){const v=th.dataset.th;try{localStorage.setItem('mt_theme',v)}catch(x){}document.documentElement.dataset.theme=v;body();A.movePills&&A.movePills();return}
  const md=e.target.closest('[data-mdel]');if(md){if(await A.confirm('Retirer le rôle de cette personne ? Elle repassera « Compagnon » (son compte Supabase n\'est pas supprimé).','Retirer'))A.remove('membres',md.dataset.mdel);return}
  const ml=e.target.closest('[data-mail]');if(ml){const m=A.get('membres',ml.dataset.mail);if(m)inviteMail(m);return}
@@ -150,7 +176,9 @@ async function onClick(e){
  const rd=e.target.closest('[data-rdel]');if(rd){const L=readRes();L.splice(+rd.dataset.rdel,1);resDraft=L;renderRes();return}
  const xd=e.target.closest('[data-expdl]');if(xd){try{const u=await A.storage.link('exports',xd.dataset.expdl,xd.dataset.expdl.replace(/^\d{4}-\d\d-\d\d_\d\dh\d\d_/,''));const a=document.createElement('a');a.href=u;a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}catch(x){A.toast('Lien indisponible','err')}return}
  const xr=e.target.closest('[data-expdel]');if(xr){if(await A.confirm('Supprimer cet export archivé ?','Supprimer')){try{await A.storage.remove('exports',[xr.dataset.expdel]);A.toast('Export supprimé','ok')}catch(x){A.toast('Suppression refusée','err')}loadExports(true)}return}
+ const dd=e.target.closest('[data-ddel]');if(dd){if(await A.confirm('Supprimer définitivement cette demande ?','Supprimer')){const {error}=await A.db.from('demandes').delete().eq('id',dd.dataset.ddel);if(error)A.toast('Suppression refusée : '+error.message,'err');else{dem=(dem||[]).filter(x=>x.id!==dd.dataset.ddel);A.toast('Demande supprimée','ok');body()}}return}
  const k=e.target.closest('[data-k]')?.dataset.k;if(!k)return;
+ if(k==='refreshDem'){loadDem(true);return}
  if(k==='saveMe'){const f=A.$('[data-form=compte]',el);const nom=A.$('[name=nom]',f).value.trim(),pwd=A.$('[name=pwd]',f).value;
   if(pwd&&pwd.length<8){A.toast('Mot de passe : 8 caractères minimum','err');return}
   try{const {error}=await A.db.auth.updateUser({...(pwd?{password:pwd}:{}),data:{nom}});if(error)throw error;
@@ -197,6 +225,7 @@ async function saveMember(id,role){
 }
 async function onChange(e){
  const t=e.target;
+ if(t.matches('[data-dst]')){const id=t.dataset.dst,v=t.value;const {error}=await A.db.from('demandes').update({statut:v,traite_par:A.me.id,traite_le:new Date().toISOString()}).eq('id',id);if(error){A.toast('Mise à jour refusée : '+error.message,'err');loadDem(true)}else{const d=(dem||[]).find(x=>x.id===id);if(d)d.statut=v;A.toast('Statut : '+v,'ok');body()}return}
  if(t.matches('[data-mrole]'))saveMember(t.dataset.mrole,t.value);
  if(t.matches('[data-padd]')&&t.value)saveMember(t.dataset.padd,t.value);
  if(t.matches('[data-nf]')){const n={stock:true,retard:true,imprevus:true,anomalies:true,...(A.get('parametres','notifications')||{})};n[t.dataset.nf]=t.checked;delete n.id;['createdAt','createdBy','updatedAt','updatedBy','_pending'].forEach(k=>delete n[k]);await A.save('parametres','notifications',n,A.get('parametres','notifications'))}

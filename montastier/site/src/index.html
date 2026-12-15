@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MONTASTIER — réseaux enterrés, terrassement, voirie</title>
+<meta name="description" content="MONTASTIER pose et raccorde l'eau potable, l'assainissement, l'électricité et la fibre : ouverture de tranchée, pose, remblai, réfection et suivi de chantier en temps réel.">
+<meta name="theme-color" content="#16191d">
+<meta property="og:title" content="MONTASTIER — réseaux enterrés, terrassement, voirie">
+<meta property="og:description" content="Eau potable, assainissement, électricité et fibre : de l'ouverture de tranchée à la réception du chantier.">
+<meta property="og:image" content="assets/og.jpg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,300..900;1,100,400&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<style>/*@@CSS@@*/</style>
+</head>
+<body class="is-loading">
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<div class="loader" id="loader" aria-hidden="true">
+ <div class="ld-half ld-top"></div><div class="ld-half ld-bot"></div>
+ <div class="ld-core">
+  <svg class="ld-mark" viewBox="0 0 40 40"><path d="M8 29V12l6 8 6-8 6 8 6-8v17"/></svg>
+  <div class="ld-laser"><i id="ldBar"></i></div>
+  <p class="ld-pct"><span id="ldPct">0</span> %</p>
+ </div>
+</div>
+
+<header class="nav" id="nav">
+ <a class="brand" href="#haut" aria-label="MONTASTIER, retour en haut"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9"/><path d="M8 29V12l6 8 6-8 6 8 6-8v17"/></svg><b>MONTASTIER</b></a>
+ <nav class="links" aria-label="Sections">
+  <a href="#descente">Sous la chaussée</a><a href="#reseaux">Réseaux</a><a href="#methode">Méthode</a><a href="#suivi">Suivi</a><a href="#contact">Contact</a>
+ </nav>
+ <a class="btn btn-line team" href="app/" data-app>Espace équipe</a>
+ <button class="burger" id="burger" aria-expanded="false" aria-controls="menu"><span>Menu</span><i></i></button>
+</header>
+
+<div class="menu" id="menu" hidden>
+ <nav aria-label="Menu">
+  <a href="#descente">Sous la chaussée</a><a href="#reseaux">Réseaux</a><a href="#methode">Méthode</a><a href="#suivi">Suivi</a><a href="#contact">Contact</a><a href="app/" data-app>Espace équipe</a>
+ </nav>
+</div>
+
+<aside class="gauge" id="gauge" aria-hidden="true">
+ <div class="g-rule" id="gRule"></div>
+ <div class="g-cur" id="gCur"><b id="gVal">0,00 m</b><span id="gLay">Enrobé</span></div>
+</aside>
+
+<main id="contenu">
+ <section class="descente" id="descente" aria-label="Sous la chaussée">
+  <div class="stage" id="stage">
+   <canvas id="scene" aria-hidden="true"></canvas>
+   <img class="stage-fallback" id="fallback" src="assets/r-tranchee.webp" alt="" hidden>
+   <div class="scrim" aria-hidden="true"></div>
+   <div class="labels" aria-hidden="true">
+    <span class="lab lab-layer" data-l="enrobe"><b>Enrobé</b> 8 cm</span>
+    <span class="lab lab-layer" data-l="grave"><b>Grave</b> couche de forme</span>
+    <span class="lab lab-layer" data-l="grillage"><b>Grillages avertisseurs</b></span>
+    <span class="lab lab-layer" data-l="sable"><b>Lit de sable</b></span>
+    <span class="lab lab-net" data-l="eu" style="--c:var(--eu)"><b>Eaux usées</b> PVC Ø 315</span>
+    <span class="lab lab-net" data-l="eau" style="--c:var(--eau)"><b>Eau potable</b> PE Ø 160</span>
+    <span class="lab lab-net" data-l="elec" style="--c:var(--elec)"><b>Électricité</b> gaines TPC</span>
+    <span class="lab lab-net" data-l="tel" style="--c:var(--tel)"><b>Télécoms</b> fourreaux fibre</span>
+   </div>
+
+   <div class="hero" id="haut">
+    <h1 class="hero-t"><span class="ln"><span>Réseaux enterrés,</span></span><span class="ln"><span>terrassement,</span></span><span class="ln"><span>voirie.</span></span></h1>
+    <p class="hero-p">MONTASTIER ouvre, pose, raccorde et referme&nbsp;: eau potable, assainissement, électricité et fibre, avec un suivi de chantier au mètre près.</p>
+    <div class="hero-a">
+     <a class="btn btn-signal" href="#contact">Demander un devis</a>
+     <a class="btn btn-line" href="#descente" data-descend>Voir sous la chaussée</a>
+    </div>
+   </div>
+   <p class="cue" aria-hidden="true"><i></i>Défiler pour descendre</p>
+
+   <div class="steps" aria-live="polite">
+    <article class="step" data-s="0">
+     <p class="step-d">0,00 à −0,45 m</p>
+     <h2>On découpe, on ouvre, on referme à l'identique.</h2>
+     <p>Sciage net de l'enrobé, terrassement à la pelle ou à la trancheuse, puis réfection de la chaussée et du marquage. La rue retrouve son état d'origine.</p>
+    </article>
+    <article class="step" data-s="1">
+     <p class="step-d">−0,60 m</p>
+     <h2>Une couleur par réseau, pour le prochain qui creusera.</h2>
+     <p>Au-dessus de chaque réseau, un grillage avertisseur normalisé : bleu pour l'eau potable, marron pour l'assainissement, rouge pour l'électricité, vert pour les télécoms.</p>
+    </article>
+    <article class="step" data-s="2">
+     <p class="step-d">−0,60 à −1,50 m</p>
+     <h2>Posés sur le sable, contrôlés avant fermeture.</h2>
+     <p>Canalisations et fourreaux reposent sur un lit de sable, sont enrobés, essayés puis géoréférencés avant le remblai compacté.</p>
+    </article>
+    <article class="step" data-s="3">
+     <p class="step-d">Tranchée commune</p>
+     <h2>Quatre réseaux, une seule ouverture.</h2>
+     <ul class="legend">
+      <li style="--c:var(--eau)">Eau potable sous pression</li>
+      <li style="--c:var(--eu)">Eaux usées en écoulement</li>
+      <li style="--c:var(--elec)">Électricité basse tension</li>
+      <li style="--c:var(--tel)">Fibre optique</li>
+     </ul>
+    </article>
+   </div>
+  </div>
+ </section>
+
+ <section class="reseaux" id="reseaux" data-ground="light">
+  <svg class="edge" aria-hidden="true" preserveAspectRatio="none"></svg>
+  <div class="wrap">
+   <header class="sec-head">
+    <p class="depth">−1,50 m</p>
+    <h2 class="split">Ce que nous posons.</h2>
+    <p class="lede">Chaque réseau a sa couleur de grillage avertisseur. Survolez une ligne pour voir le matériel.</p>
+   </header>
+   <ol class="nets" id="nets">
+    <li class="net" style="--c:var(--eau)" data-img="assets/r-vannes.webp"><span class="mesh" aria-hidden="true"></span><h3>Eau potable</h3><p>Conduites PE et fonte, branchements, vannes et poteaux incendie.</p><img src="assets/r-vannes.webp" alt="" loading="lazy" decoding="async" width="1280" height="880"></li>
+    <li class="net" style="--c:var(--eu)" data-img="assets/r-regards.webp"><span class="mesh" aria-hidden="true"></span><h3>Assainissement</h3><p>Collecteurs eaux usées et pluviales, regards de visite, branchements.</p><img src="assets/r-regards.webp" alt="" loading="lazy" decoding="async" width="1280" height="880"></li>
+    <li class="net" style="--c:var(--elec)" data-img="assets/r-coffrets.webp"><span class="mesh" aria-hidden="true"></span><h3>Électricité</h3><p>Enfouissement basse tension, gaines TPC, coffrets de branchement.</p><img src="assets/r-coffrets.webp" alt="" loading="lazy" decoding="async" width="1280" height="880"></li>
+    <li class="net" style="--c:var(--tel)" data-img="assets/r-gaines.webp"><span class="mesh" aria-hidden="true"></span><h3>Télécoms</h3><p>Fourreaux et chambres de tirage pour la fibre optique.</p><img src="assets/r-gaines.webp" alt="" loading="lazy" decoding="async" width="1280" height="880"></li>
+    <li class="net" style="--c:var(--voirie)" data-img="assets/r-pelle.webp"><span class="mesh" aria-hidden="true"></span><h3>Terrassement et voirie</h3><p>Tranchées, plateformes, bordures, enrobés et remise en état.</p><img src="assets/r-pelle.webp" alt="" loading="lazy" decoding="async" width="1800" height="1240"></li>
+   </ol>
+  </div>
+  <figure class="follow" id="follow" aria-hidden="true"><img alt=""><img alt=""></figure>
+ </section>
+
+ <section class="methode" id="methode">
+  <svg class="edge" aria-hidden="true" preserveAspectRatio="none"></svg>
+  <div class="meth-pin">
+   <header class="sec-head wrap">
+    <p class="depth">−1,80 m</p>
+    <h2 class="split">Six étapes, du piquetage à la réception.</h2>
+   </header>
+   <div class="track" id="track">
+    <article class="card"><span class="n">1</span><img src="assets/r-scene-plan.webp" alt="" loading="lazy" decoding="async" width="3200" height="1280"><h3>Préparer</h3><p>Déclarations DT-DICT, repérage des réseaux existants, piquetage et signalisation du chantier.</p></article>
+    <article class="card"><span class="n">2</span><img src="assets/r-pelle.webp" alt="" loading="lazy" decoding="async" width="1800" height="1240"><h3>Ouvrir</h3><p>Sciage de la chaussée, terrassement à la pelle ou à la trancheuse selon le terrain.</p></article>
+    <article class="card"><span class="n">3</span><img src="assets/r-pose.webp" alt="" loading="lazy" decoding="async" width="1800" height="1240"><h3>Poser</h3><p>Lit de sable, canalisations et fourreaux, raccords et pièces spéciales.</p></article>
+    <article class="card"><span class="n">4</span><img src="assets/r-branchement.webp" alt="" loading="lazy" decoding="async" width="1800" height="1240"><h3>Raccorder</h3><p>Branchements des riverains, regards, vannes et coffrets.</p></article>
+    <article class="card"><span class="n">5</span><img src="assets/r-camion.webp" alt="" loading="lazy" decoding="async" width="1800" height="1240"><h3>Refermer</h3><p>Remblai compacté par couches, grillage avertisseur, réfection de l'enrobé.</p></article>
+    <article class="card"><span class="n">6</span><img src="assets/r-tranchee.webp" alt="" loading="lazy" decoding="async" width="1800" height="1240"><h3>Réceptionner</h3><p>Essais, géoréférencement et plans de récolement remis au maître d'ouvrage.</p></article>
+   </div>
+   <div class="tape wrap" aria-hidden="true"><i id="tape"></i></div>
+  </div>
+ </section>
+
+ <section class="suivi" id="suivi">
+  <svg class="edge" aria-hidden="true" preserveAspectRatio="none"></svg>
+  <div class="wrap suivi-grid">
+   <div class="suivi-copy">
+    <p class="depth">−2,20 m</p>
+    <h2 class="split">Chaque mètre posé est tracé.</h2>
+    <p class="lede">Nos équipes saisissent le linéaire, les branchements et les photos depuis le chantier. L'avancement est connu chaque soir, route par route.</p>
+    <ul class="feat">
+     <li><b>Plan des réseaux</b> sur photo aérienne, avec la profondeur de chaque tracé</li>
+     <li><b>Linéaire du jour</b> posé, remblayé, contrôlé et réceptionné</li>
+     <li><b>Photos</b> rattachées au bon branchement</li>
+     <li><b>Rapports PDF et Excel</b> prêts pour le maître d'ouvrage</li>
+    </ul>
+    <a class="btn btn-line light" href="app/" data-app>Ouvrir l'espace équipe</a>
+   </div>
+   <div class="devices" id="devices">
+    <figure class="screen"><img src="assets/app-lineaire.webp" alt="Suivi du linéaire dans l'application MONTASTIER : coupe de tranchée en 3D et métrés posés, remblayés, contrôlés" loading="lazy" decoding="async" width="2400" height="1500"></figure>
+    <figure class="phone"><img src="assets/app-mobile.webp" alt="L'application MONTASTIER sur téléphone" loading="lazy" decoding="async" width="780" height="1688"></figure>
+   </div>
+  </div>
+ </section>
+
+ <section class="contact" id="contact" data-ground="light">
+  <svg class="edge" aria-hidden="true" preserveAspectRatio="none"></svg>
+  <div class="wrap contact-grid">
+   <div class="contact-copy">
+    <h2 class="split">Parlons de votre chantier.</h2>
+    <p class="lede">Décrivez les travaux et la commune. Nous revenons vers vous pour une visite ou un chiffrage.</p>
+    <dl class="coords" id="coords"></dl>
+   </div>
+   <form class="form" id="form" novalidate>
+    <div class="row2">
+     <label class="fld"><span>Nom</span><input name="nom" autocomplete="name" required maxlength="120"></label>
+     <label class="fld"><span>Organisme <em>facultatif</em></span><input name="organisme" autocomplete="organization" maxlength="160" placeholder="Commune, syndicat, entreprise…"></label>
+    </div>
+    <div class="row2">
+     <label class="fld"><span>E-mail</span><input name="email" type="email" autocomplete="email" required maxlength="200"></label>
+     <label class="fld"><span>Téléphone <em>facultatif</em></span><input name="telephone" type="tel" autocomplete="tel" maxlength="40"></label>
+    </div>
+    <label class="fld"><span>Commune des travaux</span><input name="commune" autocomplete="address-level2" maxlength="120"></label>
+    <fieldset class="fld chips" id="chips"><legend>Travaux</legend>
+     <button type="button" aria-pressed="false" style="--c:var(--eau)">Eau potable</button>
+     <button type="button" aria-pressed="false" style="--c:var(--eu)">Assainissement</button>
+     <button type="button" aria-pressed="false" style="--c:var(--elec)">Électricité</button>
+     <button type="button" aria-pressed="false" style="--c:var(--tel)">Télécoms</button>
+     <button type="button" aria-pressed="false" style="--c:var(--voirie)">Terrassement et voirie</button>
+     <button type="button" aria-pressed="false" style="--c:#fff">Branchement particulier</button>
+    </fieldset>
+    <label class="fld"><span>Votre projet</span><textarea name="message" rows="5" required maxlength="4000" placeholder="Nature des travaux, longueur approximative, délais…"></textarea></label>
+    <label class="hp" aria-hidden="true">Site web<input name="site" tabindex="-1" autocomplete="off"></label>
+    <div class="form-foot">
+     <button class="btn btn-dark" type="submit" id="send">Envoyer la demande</button>
+     <p class="status" id="status" role="status" aria-live="polite"></p>
+    </div>
+   </form>
+  </div>
+ </section>
+</main>
+
+<footer class="foot">
+ <div class="wrap foot-grid">
+  <a class="brand" href="#haut"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9"/><path d="M8 29V12l6 8 6-8 6 8 6-8v17"/></svg><b>MONTASTIER</b></a>
+  <nav aria-label="Pied de page"><a href="#reseaux">Réseaux</a><a href="#methode">Méthode</a><a href="#suivi">Suivi</a><a href="#contact">Contact</a><a href="app/" data-app>Espace équipe</a></nav>
+  <button class="btn btn-line surface" id="surface" type="button">Remonter à la surface</button>
+  <p class="copy">© <span id="year"></span> MONTASTIER</p>
+ </div>
+</footer>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js"></script>
+<!--@@SCRIPTS@@-->
+</body>
+</html>

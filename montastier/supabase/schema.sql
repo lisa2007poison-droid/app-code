@@ -172,5 +172,43 @@ create policy "montastier suppression" on storage.objects for delete to authenti
       or (bucket_id = 'documents' and public.mt_can('documents','d'))
       or (bucket_id = 'exports'   and (owner = auth.uid() or public.mt_can('parametres','u'))));
 
+-- ---------- 7. Demandes de contact du site vitrine ----------
+-- Le site (visiteurs anonymes) peut seulement déposer une demande ; il ne peut ni la lire
+-- ni la modifier. L'administrateur et le conducteur de travaux les traitent dans
+-- l'application (Paramètres → Demandes de contact).
+create extension if not exists pgcrypto;
+create table if not exists public.demandes (
+  id          uuid primary key default gen_random_uuid(),
+  created_at  timestamptz not null default now(),
+  nom         text not null check (char_length(nom) between 2 and 120),
+  organisme   text check (char_length(organisme) <= 160),
+  email       text not null check (char_length(email) <= 200 and email ~* '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$'),
+  telephone   text check (char_length(telephone) <= 40),
+  commune     text check (char_length(commune) <= 120),
+  travaux     text[] not null default '{}' check (cardinality(travaux) <= 8),
+  message     text not null check (char_length(message) between 10 and 4000),
+  statut      text not null default 'nouvelle' check (statut in ('nouvelle','en cours','traitée','archivée')),
+  traite_par  uuid,
+  traite_le   timestamptz
+);
+create index if not exists demandes_created_idx on public.demandes (created_at desc);
+alter table public.demandes enable row level security;
+revoke all on table public.demandes from anon, authenticated;
+grant insert (nom, organisme, email, telephone, commune, travaux, message) on table public.demandes to anon, authenticated;
+grant select, update, delete on table public.demandes to authenticated;
+drop policy if exists demandes_depot on public.demandes;
+drop policy if exists demandes_lecture on public.demandes;
+drop policy if exists demandes_suivi on public.demandes;
+drop policy if exists demandes_suppression on public.demandes;
+create policy demandes_depot on public.demandes for insert to anon, authenticated
+  with check (statut = 'nouvelle' and traite_par is null and traite_le is null);
+create policy demandes_lecture on public.demandes for select to authenticated
+  using (public.mt_role() in ('Administrateur','Conducteur de travaux'));
+create policy demandes_suivi on public.demandes for update to authenticated
+  using (public.mt_role() in ('Administrateur','Conducteur de travaux'))
+  with check (public.mt_role() in ('Administrateur','Conducteur de travaux'));
+create policy demandes_suppression on public.demandes for delete to authenticated
+  using (public.mt_role() = 'Administrateur');
+
 -- Fin du script. Dans Authentication → URL Configuration, ajoutez l'adresse
 -- où l'application est hébergée (Site URL + Redirect URLs).

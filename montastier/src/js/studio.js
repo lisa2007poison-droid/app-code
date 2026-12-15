@@ -77,8 +77,8 @@ function stage(c,kind,big){
  }
  return{sc,cam,look,fov,W};
 }
-async function renderOne(kind){
- const spec=KINDS[kind];if(!spec)return'';
+async function renderOne(kind,scale=1){
+ const spec0=KINDS[kind];if(!spec0)return'';const spec={...spec0,w:Math.round(spec0.w*scale),h:Math.round(spec0.h*scale)};
  if(!ctx)ctx=await setup();const {T,R}=ctx;const big=!!spec.bg;
  const sub=big?kind.slice(3):kind;const map={chantiers:'pelle',fournitures:'canalisations',lineaire:'trancheuse',plan:'tranchee',parametres:'camion'};
  const st=stage(ctx,big?map[sub]||'pelle':kind,big);

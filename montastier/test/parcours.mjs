@@ -47,6 +47,13 @@ await page.fill('[data-form=invite] [name=email]','chef.equipe@exemple.fr');awai
 await page.click('[data-k=invite]').catch(()=>{});await wait(1200);
 ok('Invitation enregistrée (table membres)',await page.evaluate(()=>APP.S.membres.some(m=>m.email==='chef.equipe@exemple.fr'&&m.role==="Chef d'équipe")));
 
+// Demandes de contact du site vitrine
+await page.evaluate(()=>APP.db.from('demandes').insert({id:'t1',created_at:new Date().toISOString(),nom:'Mairie test',email:'m@test.example',message:'Extension du réseau rue des Écoles',travaux:['Eau potable'],statut:'nouvelle'}));
+await page.click('#v-parametres [data-sec="demandes"]');await wait(1200);await shot('param-demandes');
+const nDem=await page.$$eval('.dem',x=>x.length);
+await page.selectOption('[data-dst="t1"]','traitée');await wait(800);
+ok('Demandes de contact : lecture et changement de statut',nDem===1&&await page.evaluate(async()=>{const r=await APP.db.from('demandes').select('*').eq('id','t1');return r.data[0].statut==='traitée'}),nDem+' demande(s)');
+
 // Export Excel → téléchargement + archive Supabase Storage « exports »
 await page.click('#v-parametres [data-sec="exports"]');await wait(800);
 const dl1=page.waitForEvent('download',{timeout:60000}).catch(()=>null);

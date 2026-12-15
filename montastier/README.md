@@ -5,9 +5,9 @@ Application web installable (PWA) pour suivre les chantiers, le plan des réseau
 
 ![Aperçu de la refonte](apercu-refonte.png)
 
-**Aperçu de démonstration :** https://claude.ai/artifact/LVdwa66uyua3PBXXJRBukc
+**Aperçus de démonstration :** application https://claude.ai/artifact/LVdwa66uyua3PBXXJRBukc et site vitrine https://claude.ai/artifact/XEhB2j4oCozDCDYDrNHTWk
 (privé sur claude.ai tant que vous ne le partagez pas ; Supabase y est simulé avec des données fictives,
-les fonds de carte et téléchargements y sont bloqués). Pour le régénérer : `node build.mjs && node tools/apercu.mjs`.
+les fonds de carte et téléchargements y sont bloqués). Pour les régénérer : `node build.mjs && node tools/apercu.mjs`, puis `node site/build.mjs && node tools/apercu-site.mjs`.
 
 Toutes les commandes ci-dessous se lancent depuis ce dossier `montastier/`.
 
@@ -21,6 +21,9 @@ Toutes les commandes ci-dessous se lancent depuis ce dossier `montastier/`.
 | `src/` | Sources : styles (`styles.css`, `views.css`, `modules.css`), balisage, modules JavaScript |
 | `build.mjs` | Assemble `src/` en un seul fichier HTML : `node build.mjs` |
 | `test/` | Tests automatisés avec un faux Supabase (aucun compte requis) |
+| `site/` | **Site vitrine** : sources (`site/src/`), visuels (`site/assets/`), réglages (`site/config.js`) |
+| `site/dist/` | **Le site prêt à héberger**, avec l'application incluse dans `site/dist/app/` |
+| `tools/` | Génération des visuels du site et des aperçus de démonstration |
 
 ## Mise en ligne (15 minutes)
 
@@ -33,7 +36,7 @@ Toutes les commandes ci-dessous se lancent depuis ce dossier `montastier/`.
    (nécessaire pour les liens magiques et la réinitialisation du mot de passe).
 4. **Authentication → Sign In / Providers → Email** : laisser activé. Pour une équipe fermée, désactiver
    *Allow new users to sign up* et inviter chaque personne ; sinon, un nouveau compte sans rôle attribué n'est que « Compagnon ».
-5. **Héberger le dossier `dist/`** en HTTPS : Netlify (glisser-déposer le dossier), Vercel, Cloudflare Pages ou GitHub Pages.
+5. **Héberger le dossier `site/dist/`** (site vitrine + application sous `app/`), ou seulement `dist/` pour l'application seule, en HTTPS : Netlify (glisser-déposer le dossier), Vercel, Cloudflare Pages ou GitHub Pages.
    HTTPS est obligatoire pour le GPS, l'appareil photo et l'installation sur téléphone.
 6. **Premier lancement** : l'écran de configuration demande l'URL du projet et la clé publique *anon*
    (Supabase → Project Settings → API). Le **premier compte créé devient administrateur**.
@@ -45,6 +48,29 @@ Toutes les commandes ci-dessous se lancent depuis ce dossier `montastier/`.
 
 > L'application ne peut pas tourner dans l'aperçu d'artefact de Claude : sa politique de sécurité bloque les connexions
 > vers Supabase. Elle doit être hébergée (étape 5) ou ouverte depuis un serveur local.
+
+## Site vitrine
+
+![Aperçu du site vitrine](site/apercu-site.png)
+
+Un site de présentation « Sous la chaussée » : défiler, c'est creuser. Une scène 3D de chantier de nuit
+(Three.js) s'ouvre en coupe et révèle les couches du sol et les réseaux, avec les couleurs normalisées des
+grillages avertisseurs ; une mire de nivellement donne la profondeur. Suivent les métiers, la méthode en
+six étapes (défilement horizontal), le suivi de chantier (captures réelles de l'application) et le contact.
+Animations GSAP + ScrollTrigger, défilement doux Lenis, qualité 3D adaptée à l'appareil, mouvements réduits
+respectés.
+
+- **Héberger** : déposer tout le dossier `site/dist/` (le site à la racine, l'application sous `app/`).
+- **Formulaire de contact** : renseigner `supabaseUrl` et `supabaseAnonKey` dans `site/dist/config.js`
+  (même projet que l'application, sans recompiler). Les demandes arrivent dans la table `demandes`
+  (créée par `supabase/schema.sql`) : le public peut seulement en déposer ; l'administrateur et le
+  conducteur de travaux les traitent dans l'application, **Paramètres → Demandes de contact**.
+  Sans Supabase, renseignez `email` : le formulaire ouvre alors la messagerie avec la demande préremplie.
+- **Coordonnées** : `email`, `telephone`, `zone`, `ville` dans `config.js` ; elles ne s'affichent que si
+  elles sont remplies.
+- **Vos photos** : remplacez n'importe quel fichier de `site/assets/` par une photo de même nom
+  (même format WebP), puis `node site/build.mjs`. Les visuels fournis sont des rendus 3D générés par
+  `tools/site-assets.mjs` et de vraies captures de l'application.
 
 ## Ce que fait Supabase ici
 
@@ -79,6 +105,16 @@ node test/smoke.mjs /tmp/captures
 
 ```bash
 node test/parcours.mjs /tmp/captures
+```
+
+Site vitrine :
+
+```bash
+node build.mjs && node site/build.mjs
+```
+
+```bash
+node test/site.mjs /tmp/captures
 ```
 
 `smoke.mjs` parcourt toutes les vues (bureau et mobile) et relève les erreurs ; `parcours.mjs` vérifie les fonctions clés
