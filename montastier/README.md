@@ -5,6 +5,12 @@ Application web installable (PWA) pour suivre les chantiers, le plan des réseau
 
 ![Aperçu de la refonte](apercu-refonte.png)
 
+**Aperçu de démonstration :** https://claude.ai/artifact/LVdwa66uyua3PBXXJRBukc
+(privé sur claude.ai tant que vous ne le partagez pas ; Supabase y est simulé avec des données fictives,
+les fonds de carte et téléchargements y sont bloqués). Pour le régénérer : `node build.mjs && node tools/apercu.mjs`.
+
+Toutes les commandes ci-dessous se lancent depuis ce dossier `montastier/`.
+
 ## Ce qui est dans ce dépôt
 
 | Chemin | Rôle |
