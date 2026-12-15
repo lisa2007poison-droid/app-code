@@ -421,6 +421,12 @@ dl.kv dd{margin:0;padding:10px 0;border-bottom:1px solid var(--line)}
 .ripple{position:absolute;border-radius:50%;transform:scale(0);background:rgba(255,255,255,.35);animation:rip .7s var(--e-out);pointer-events:none}
 @keyframes rip{to{transform:scale(4);opacity:0}}
 kbd{font-family:var(--f)}
+/* mode démonstration */
+.demo-cta{margin:4px 0 18px;padding:16px 18px;border-radius:18px;background:linear-gradient(135deg,rgba(255,106,19,.16),rgba(255,106,19,.04));border:1px solid rgba(255,106,19,.35)}
+.demo-cta b{display:block;font-size:17px;color:#fff}
+.demo-cta p{margin:6px 0 14px!important;color:#c9d2de!important}
+.demo-cta .b{width:100%}
+.demo-hint{margin:10px 0 0!important;font-size:13.5px;color:#ffc79a!important}
 
 /* ---------- accueil : scène cinématique ---------- */
 .hero{position:relative;height:clamp(480px,82vh,860px);overflow:hidden;isolation:isolate;
@@ -827,7 +833,9 @@ COLS.forEach(c=>A.S[c]=[]);
 const MT_SUPABASE_URL='';
 const MT_SUPABASE_ANON_KEY='';
 A.SB_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js';
-A.config=()=>{if(MT_SUPABASE_URL&&MT_SUPABASE_ANON_KEY)return{url:MT_SUPABASE_URL,key:MT_SUPABASE_ANON_KEY,fixed:true};try{const c=JSON.parse(localStorage.getItem('mt_supabase')||'null');if(c&&c.url&&c.key)return c}catch(e){}return null};
+A.demoMode=()=>{try{return localStorage.getItem('mt_demo')==='1'}catch(e){return false}};
+A.setDemo=on=>{try{on?localStorage.setItem('mt_demo','1'):localStorage.removeItem('mt_demo')}catch(e){}};
+A.config=()=>{if(MT_SUPABASE_URL&&MT_SUPABASE_ANON_KEY)return{url:MT_SUPABASE_URL,key:MT_SUPABASE_ANON_KEY,fixed:true};if(A.demoMode())return{url:'https://demonstration.local',key:'demo',demo:true};try{const c=JSON.parse(localStorage.getItem('mt_supabase')||'null');if(c&&c.url&&c.key)return c}catch(e){}return null};
 A.setConfig=c=>{try{c?localStorage.setItem('mt_supabase',JSON.stringify({url:c.url,key:c.key})):localStorage.removeItem('mt_supabase')}catch(e){}};
 
 /* ---------- utilitaires ---------- */
@@ -1273,7 +1281,7 @@ function syncUI(){
  else if(!A.online){cls='off';txt=n?`Hors connexion · ${n} en attente`:'Hors connexion'}
  else if(!A.live){cls='wait';txt=n?`Reconnexion… ${n} en attente`:'Connexion au temps réel…'}
  else if(n){cls='wait';txt=`Synchronisation… ${n} en attente`}
- else{cls='on';txt='Synchronisé · Supabase'}
+ else{cls='on';txt=(A.config()||{}).demo?'Démonstration · données locales':'Synchronisé · Supabase'}
  ['#syncSide','#syncTop'].forEach(s=>{const e=A.$(s);e.className='sync '+cls;A.$('span',e).textContent=txt;e.title=txt});
  const mc=A.$('#meCard');if(mc&&A.me.id){const h=`<span class="av">${esc(A.initials(A.me.name||A.me.email))}</span><span class="who"><b>${esc(A.me.name||A.me.email)}</b><span>${esc(A.me.role)}</span></span><button data-act="logout" aria-label="Se déconnecter" title="Se déconnecter">${A.ico(A.I.out)}</button>`;if(mc.dataset.h!==h){mc.innerHTML=h;mc.dataset.h=h}}
 }
@@ -1337,6 +1345,9 @@ A.start=async()=>{
  const cfg=A.config();
  if(!cfg){A.splash(null);A.auth.setup();return}
  let sb=null;
+ /* mode démonstration : client Supabase simulé, données dans ce navigateur, données d'exemple au premier lancement */
+ if(cfg.demo&&A.mockSupabase&&!(window.supabase&&window.supabase.createClient))A.mockSupabase();
+ if(cfg.demo){let n=0;const f=()=>{if(++n>240)return;if(!A.ready||!A.me||!A.me.id||!A.can('chantiers','c')||!A.demo)return setTimeout(f,500);if(!A.S.chantiers.length&&!A.demo.count())A.demo.load()};setTimeout(f,600)}
  try{if(!window.supabase||!window.supabase.createClient)await withTimeout(A.loadScript(A.SB_LIB),20000);sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'mt-auth'},realtime:{params:{eventsPerSecond:20}}})}
  catch(e){A.splash(null);A.loadMsg='Bibliothèque Supabase non chargée (hors connexion ?). Rechargez la page avec du réseau.';A.refresh();A.toast(A.loadMsg,'err');return}
  A.sb=sb;
@@ -1351,6 +1362,75 @@ A.start=async()=>{
 };
 })();
 
+</script>
+<script>
+/* client Supabase simulé : mode démonstration (données dans le navigateur) */
+APP.mockSupabase=function(){
+/* Client Supabase simulé, pour les tests et le mode démonstration de l'application : base persistée dans
+   localStorage, temps réel simulé, fichiers en mémoire, authentification factice. Aucune donnée ne quitte le navigateur. */
+(()=>{
+const LS='mock_db_v1',SS='mock_session_v1';
+const load=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return{}}};
+let DB=load();const save=()=>{try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e){}};
+const listeners=[];const files={};
+const user=()=>({id:'00000000-0000-4000-8000-000000000001',email:'demo@montastier.fr',user_metadata:{nom:'Camille Martin'}});
+const emit=(table,eventType,row,old)=>setTimeout(()=>listeners.forEach(l=>{if(l.table===table)l.cb({eventType,new:row||{},old:old||{},table})}),25);
+const delay=v=>new Promise(r=>setTimeout(()=>r(v),15+Math.random()*25));
+class Query{
+ constructor(t){this.t=t;this.op=null;this.f=[];this.ord=null;this.rng=null;this.cols='*';this.ret=false;this.one=0}
+ select(c){if(this.op)this.ret=true;else this.op='select';this.cols=c||'*';return this}
+ upsert(rows){this.op='upsert';this.rows=Array.isArray(rows)?rows:[rows];return this}
+ insert(rows){return this.upsert(rows)}
+ update(v){this.op='update';this.val=v;return this}
+ delete(){this.op='delete';return this}
+ eq(k,v){this.f.push(r=>r[k]===v);return this}
+ in(k,a){const s=new Set(a);this.f.push(r=>s.has(r[k]));return this}
+ order(k,o={}){this.ord=[k,o.ascending!==false];return this}
+ range(a,b){this.rng=[a,b];return this}
+ limit(n){this.rng=[0,n-1];return this}
+ maybeSingle(){this.one=1;return this}
+ single(){this.one=2;return this}
+ proj(r){if(this.cols==='*')return{...r};const o={};this.cols.split(',').map(s=>s.trim()).forEach(k=>o[k]=r[k]);return o}
+ exec(){const T=DB[this.t]||(DB[this.t]=[]);const now=new Date().toISOString();let out=[];
+  if(this.op==='upsert'){for(const row of this.rows){const i=T.findIndex(x=>x.id===row.id);const n={...(i>=0?T[i]:{created_at:now}),...row,updated_at:now};if(i>=0)T[i]=n;else T.push(n);out.push(n);emit(this.t,i>=0?'UPDATE':'INSERT',n)}save()}
+  else if(this.op==='update'){T.forEach((r,i)=>{if(this.f.every(f=>f(r))){T[i]={...r,...this.val,updated_at:now};out.push(T[i]);emit(this.t,'UPDATE',T[i])}});save()}
+  else if(this.op==='delete'){const keep=[];T.forEach(r=>{if(this.f.every(f=>f(r))){out.push(r);emit(this.t,'DELETE',null,{id:r.id})}else keep.push(r)});DB[this.t]=keep;save()}
+  else{out=T.filter(r=>this.f.every(f=>f(r)));if(this.ord){const [k,asc]=this.ord;out.sort((a,b)=>(a[k]>b[k]?1:a[k]<b[k]?-1:0)*(asc?1:-1))}if(this.rng)out=out.slice(this.rng[0],this.rng[1]+1)}
+  if(this.op!=='select'&&!this.ret)return{data:null,error:null};
+  out=out.map(r=>this.proj(r));
+  if(this.one)return{data:out[0]||null,error:this.one===2&&!out[0]?{message:'no rows',code:'PGRST116'}:null};
+  return{data:out,error:null};
+ }
+ then(res,rej){return delay().then(()=>this.exec()).then(res,rej)}
+}
+const bucket=b=>({
+ async upload(p,blob){await delay();files[b+'/'+p]={url:URL.createObjectURL(blob),size:blob.size,t:new Date().toISOString(),type:blob.type};return{data:{path:p},error:null}},
+ async createSignedUrls(ps){await delay();return{data:ps.map(p=>({path:p,signedUrl:files[b+'/'+p]?files[b+'/'+p].url:null,error:files[b+'/'+p]?null:'not found'})),error:null}},
+ async createSignedUrl(p){await delay();const f=files[b+'/'+p];return f?{data:{signedUrl:f.url},error:null}:{data:null,error:{message:'Object not found'}}},
+ async remove(ps){ps.forEach(p=>delete files[b+'/'+p]);return{data:ps.map(name=>({name})),error:null}},
+ async list(){return{data:Object.keys(files).filter(k=>k.startsWith(b+'/')).map(k=>({name:k.slice(b.length+1),id:k,created_at:files[k].t,metadata:{size:files[k].size,mimetype:files[k].type}})).reverse(),error:null}}
+});
+const authL=[];
+const sess=()=>{try{const s=localStorage.getItem(SS);if(s==='out')return null;return s?JSON.parse(s):{user:user(),access_token:'mock'}}catch(e){return null}};
+const fire=(e,s)=>setTimeout(()=>authL.forEach(f=>f(e,s)),0);
+window.supabase={createClient(){return{
+ from:t=>new Query(t),
+ channel(){const ch={on(_,o,cb){listeners.push({table:o.table,cb});return ch},subscribe(cb){setTimeout(()=>cb&&cb('SUBSCRIBED'),60);return ch},unsubscribe(){}};return ch},
+ removeChannel(){},
+ storage:{from:bucket},
+ auth:{
+  async getSession(){return{data:{session:sess()},error:null}},
+  onAuthStateChange(f){authL.push(f);return{data:{subscription:{unsubscribe(){}}}}},
+  async signInWithPassword({email,password}){await delay();if(password==='mauvais')return{data:{},error:{message:'Invalid login credentials'}};const s={user:{...user(),email},access_token:'mock'};localStorage.setItem(SS,JSON.stringify(s));fire('SIGNED_IN',s);return{data:{session:s,user:s.user},error:null}},
+  async signInWithOtp(){await delay();return{data:{},error:null}},
+  async signUp({email}){await delay();return{data:{user:{...user(),email},session:null},error:null}},
+  async resetPasswordForEmail(){await delay();return{data:{},error:null}},
+  async updateUser(){await delay();return{data:{user:user()},error:null}},
+  async signOut(){localStorage.setItem(SS,'out');fire('SIGNED_OUT',null);return{error:null}}
+ }}}};
+})();
+
+};
 </script>
 <script>
 /* MONTASTIER — effets : profondeur 3D des cartes, reflets, lumière au pointeur, apparitions, titres animés */
@@ -1404,6 +1484,7 @@ A.countUp=(el,to,d=0)=>{if(!el)return;const from=parseFloat(el.dataset.v||0);if(
 <script>
 /* MONTASTIER — comptes Supabase : connexion, création de compte, lien magique, mot de passe oublié, configuration du projet */
 (()=>{
+const MT_FIXED=()=>{const c=APP.config();return !!(c&&c.fixed)};
 const A=APP,esc=A.esc,ico=A.ico,I=A.I;
 A.SQL="-- =====================================================================\n--  MONTASTIER — schéma Supabase (base de données, droits, fichiers)\n--  À exécuter une fois dans Supabase : SQL Editor → New query → Run.\n--  Le script est ré-exécutable : il ne détruit aucune donnée existante.\n-- =====================================================================\n\n-- ---------- 1. Tables : une par collection de l'application ----------\n-- Chaque ligne = un document. Les champs métier sont dans \"data\" (jsonb),\n-- les colonnes techniques sont tenues à jour par un déclencheur.\ndo $$\ndeclare t text;\nbegin\n  foreach t in array array['chantiers','routes','branchements','interventions','journal',\n    'fournitures','carto','photos','documents','mouvements','historique','membres','parametres']\n  loop\n    execute format($f$\n      create table if not exists public.%1$I (\n        id          text primary key,\n        data        jsonb not null default '{}'::jsonb,\n        created_at  timestamptz not null default now(),\n        created_by  uuid default auth.uid(),\n        updated_at  timestamptz not null default now(),\n        updated_by  uuid default auth.uid()\n      )$f$, t);\n    execute format('create index if not exists %1$s_updated_idx on public.%1$I (updated_at desc)', t);\n  end loop;\nend $$;\n\n-- Profils lisibles des utilisateurs (nom, e-mail), alimentés à l'inscription\ncreate table if not exists public.profils (\n  id         uuid primary key references auth.users (id) on delete cascade,\n  email      text,\n  nom        text,\n  created_at timestamptz not null default now(),\n  last_seen  timestamptz\n);\n\n-- ---------- 2. Rôle et droits (miroir exact de l'application) ----------\ncreate or replace function public.mt_role() returns text\nlanguage sql stable security definer set search_path = public as $$\n  select case\n    when auth.uid() is null then null\n    else coalesce(\n      (select r from (\n         select data->>'role' as r, 0 as prio from public.membres where id = auth.uid()::text\n         union all\n         select data->>'role', 1 from public.membres\n          where coalesce(auth.jwt()->>'email','') <> ''\n            and lower(data->>'email') = lower(auth.jwt()->>'email')\n       ) m\n       where r in ('Administrateur','Conducteur de travaux','Chef de chantier','Chef d''équipe','Compagnon')\n       order by prio limit 1),\n      -- base vierge : le tout premier utilisateur devient administrateur\n      case when not exists (select 1 from public.membres) then 'Administrateur' else 'Compagnon' end)\n  end\n$$;\n\ncreate or replace function public.mt_can(p_col text, p_act text) returns boolean\nlanguage plpgsql stable security definer set search_path = public as $$\ndeclare\n  r text; perms text; ov jsonb;\n  def constant jsonb := '{\n    \"Conducteur de travaux\":{\"chantiers\":\"cud\",\"routes\":\"cud\",\"branchements\":\"cud\",\"interventions\":\"cud\",\"journal\":\"cud\",\"carto\":\"cud\",\"photos\":\"cud\",\"documents\":\"cud\",\"fournitures\":\"cud\",\"mouvements\":\"cud\",\"parametres\":\"\",\"membres\":\"\"},\n    \"Chef de chantier\":{\"chantiers\":\"u\",\"routes\":\"cud\",\"branchements\":\"cud\",\"interventions\":\"cud\",\"journal\":\"cud\",\"carto\":\"cud\",\"photos\":\"cud\",\"documents\":\"cud\",\"fournitures\":\"cu\",\"mouvements\":\"cud\",\"parametres\":\"\",\"membres\":\"\"},\n    \"Chef d''équipe\":{\"chantiers\":\"\",\"routes\":\"u\",\"branchements\":\"cu\",\"interventions\":\"cu\",\"journal\":\"cu\",\"carto\":\"cu\",\"photos\":\"cu\",\"documents\":\"c\",\"fournitures\":\"\",\"mouvements\":\"c\",\"parametres\":\"\",\"membres\":\"\"},\n    \"Compagnon\":{\"chantiers\":\"\",\"routes\":\"\",\"branchements\":\"\",\"interventions\":\"\",\"journal\":\"c\",\"carto\":\"c\",\"photos\":\"c\",\"documents\":\"\",\"fournitures\":\"\",\"mouvements\":\"c\",\"parametres\":\"\",\"membres\":\"\"}\n  }'::jsonb;\nbegin\n  if auth.uid() is null then return false; end if;\n  r := public.mt_role();\n  if r = 'Administrateur' then return true; end if;\n  perms := def -> r ->> p_col;\n  select data -> 'table' -> r -> p_col into ov from public.parametres where id = 'droits';\n  if ov is not null and jsonb_typeof(ov) = 'string' then perms := ov #>> '{}'; end if;\n  return position(p_act in coalesce(perms, '')) > 0;\nend $$;\n\ngrant execute on function public.mt_role() to authenticated;\ngrant execute on function public.mt_can(text, text) to authenticated;\n\n-- ---------- 3. Horodatage serveur ----------\ncreate or replace function public.mt_touch() returns trigger\nlanguage plpgsql set search_path = public as $$\nbegin\n  new.updated_at := now();\n  new.updated_by := auth.uid();\n  if tg_op = 'INSERT' then new.created_by := coalesce(new.created_by, auth.uid()); end if;\n  return new;\nend $$;\n\n-- ---------- 4. Sécurité ligne à ligne (RLS) ----------\ndo $$\ndeclare t text;\nbegin\n  foreach t in array array['chantiers','routes','branchements','interventions','journal',\n    'fournitures','carto','photos','documents','mouvements','historique','membres','parametres']\n  loop\n    execute format('alter table public.%I enable row level security', t);\n    execute format('revoke all on table public.%I from anon', t);\n    execute format('grant select, insert, update, delete on table public.%I to authenticated', t);\n    execute format('drop trigger if exists mt_touch on public.%I', t);\n    execute format('create trigger mt_touch before insert or update on public.%I for each row execute function public.mt_touch()', t);\n    execute format('drop policy if exists mt_select on public.%I', t);\n    execute format('drop policy if exists mt_insert on public.%I', t);\n    execute format('drop policy if exists mt_update on public.%I', t);\n    execute format('drop policy if exists mt_delete on public.%I', t);\n    execute format('create policy mt_select on public.%I for select to authenticated using (true)', t);\n    if t = 'historique' then\n      -- journal des modifications : chacun écrit ses propres lignes, l'administration purge\n      execute format('create policy mt_insert on public.%I for insert to authenticated with check (coalesce(data->>''user'','''') = auth.uid()::text)', t);\n      execute format('create policy mt_delete on public.%I for delete to authenticated using (public.mt_can(''parametres'',''u''))', t);\n    else\n      execute format('create policy mt_insert on public.%I for insert to authenticated with check (public.mt_can(%L,''c''))', t, t);\n      execute format('create policy mt_update on public.%I for update to authenticated using (public.mt_can(%L,''u'')) with check (public.mt_can(%L,''u''))', t, t, t);\n      execute format('create policy mt_delete on public.%I for delete to authenticated using (public.mt_can(%L,''d''))', t, t);\n    end if;\n  end loop;\nend $$;\n\nalter table public.profils enable row level security;\nrevoke all on table public.profils from anon;\ngrant select, insert, update on table public.profils to authenticated;\ndrop policy if exists mt_profils_select on public.profils;\ndrop policy if exists mt_profils_insert on public.profils;\ndrop policy if exists mt_profils_update on public.profils;\ncreate policy mt_profils_select on public.profils for select to authenticated using (true);\ncreate policy mt_profils_insert on public.profils for insert to authenticated with check (id = auth.uid());\ncreate policy mt_profils_update on public.profils for update to authenticated using (id = auth.uid()) with check (id = auth.uid());\n\n-- profil créé automatiquement à l'inscription\ncreate or replace function public.mt_new_user() returns trigger\nlanguage plpgsql security definer set search_path = public as $$\nbegin\n  insert into public.profils (id, email, nom)\n  values (new.id, new.email, coalesce(nullif(new.raw_user_meta_data->>'nom',''), split_part(new.email,'@',1)))\n  on conflict (id) do nothing;\n  return new;\nend $$;\ndrop trigger if exists mt_on_auth_user on auth.users;\ncreate trigger mt_on_auth_user after insert on auth.users for each row execute function public.mt_new_user();\n\n-- ---------- 5. Temps réel (synchronisation instantanée entre appareils) ----------\ndo $$\ndeclare t text;\nbegin\n  foreach t in array array['chantiers','routes','branchements','interventions','journal',\n    'fournitures','carto','photos','documents','mouvements','historique','membres','parametres','profils']\n  loop\n    begin\n      execute format('alter publication supabase_realtime add table public.%I', t);\n    exception when duplicate_object then null;\n    end;\n  end loop;\nend $$;\n\n-- ---------- 6. Fichiers : photos, documents, exports ----------\ninsert into storage.buckets (id, name, public, file_size_limit)\nvalues ('photos','photos',false,26214400),\n       ('documents','documents',false,52428800),\n       ('exports','exports',false,104857600)\non conflict (id) do nothing;\n\ndrop policy if exists \"montastier lecture\" on storage.objects;\ndrop policy if exists \"montastier envoi\" on storage.objects;\ndrop policy if exists \"montastier suppression\" on storage.objects;\ncreate policy \"montastier lecture\" on storage.objects for select to authenticated\n  using (bucket_id in ('photos','documents','exports'));\ncreate policy \"montastier envoi\" on storage.objects for insert to authenticated\n  with check (bucket_id in ('photos','documents','exports'));\ncreate policy \"montastier suppression\" on storage.objects for delete to authenticated\n  using ((bucket_id = 'photos'    and (public.mt_can('photos','d') or public.mt_can('parametres','u')))\n      or (bucket_id = 'documents' and public.mt_can('documents','d'))\n      or (bucket_id = 'exports'   and (owner = auth.uid() or public.mt_can('parametres','u'))));\n\n-- ---------- 7. Demandes de contact du site vitrine ----------\n-- Le site (visiteurs anonymes) peut seulement déposer une demande ; il ne peut ni la lire\n-- ni la modifier. L'administrateur et le conducteur de travaux les traitent dans\n-- l'application (Paramètres → Demandes de contact).\ncreate extension if not exists pgcrypto;\ncreate table if not exists public.demandes (\n  id          uuid primary key default gen_random_uuid(),\n  created_at  timestamptz not null default now(),\n  nom         text not null check (char_length(nom) between 2 and 120),\n  organisme   text check (char_length(organisme) <= 160),\n  email       text not null check (char_length(email) <= 200 and email ~* '^[^@[:space:]]+@[^@[:space:]]+[.][^@[:space:]]+$'),\n  telephone   text check (char_length(telephone) <= 40),\n  commune     text check (char_length(commune) <= 120),\n  travaux     text[] not null default '{}' check (cardinality(travaux) <= 8),\n  message     text not null check (char_length(message) between 10 and 4000),\n  statut      text not null default 'nouvelle' check (statut in ('nouvelle','en cours','traitée','archivée')),\n  traite_par  uuid,\n  traite_le   timestamptz\n);\ncreate index if not exists demandes_created_idx on public.demandes (created_at desc);\nalter table public.demandes enable row level security;\nrevoke all on table public.demandes from anon, authenticated;\ngrant insert (nom, organisme, email, telephone, commune, travaux, message) on table public.demandes to anon, authenticated;\ngrant select, update, delete on table public.demandes to authenticated;\ndrop policy if exists demandes_depot on public.demandes;\ndrop policy if exists demandes_lecture on public.demandes;\ndrop policy if exists demandes_suivi on public.demandes;\ndrop policy if exists demandes_suppression on public.demandes;\ncreate policy demandes_depot on public.demandes for insert to anon, authenticated\n  with check (statut = 'nouvelle' and traite_par is null and traite_le is null);\ncreate policy demandes_lecture on public.demandes for select to authenticated\n  using (public.mt_role() in ('Administrateur','Conducteur de travaux'));\ncreate policy demandes_suivi on public.demandes for update to authenticated\n  using (public.mt_role() in ('Administrateur','Conducteur de travaux'))\n  with check (public.mt_role() in ('Administrateur','Conducteur de travaux'));\ncreate policy demandes_suppression on public.demandes for delete to authenticated\n  using (public.mt_role() = 'Administrateur');\n\n-- Fin du script. Dans Authentication → URL Configuration, ajoutez l'adresse\n-- où l'application est hébergée (Site URL + Redirect URLs).\n";
 const logo=`<svg viewBox="0 0 40 40" aria-hidden="true"><use href="#mk"/></svg>`;
@@ -1431,7 +1512,7 @@ A.auth={close,
     <div class="msg" data-msg hidden></div>
     <button class="b p big" type="submit" data-go-btn>Se connecter</button>
    </form>
-   <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="lnk" data-forgot>Mot de passe oublié ?</button>${cfg.fixed?'':`<button class="lnk" data-cfg style="color:#8d9bb0">Projet : ${esc((cfg.url||'').replace(/^https?:\/\//,'').split('.')[0])} · changer</button>`}</div>`);
+   ${cfg.demo?'<p class="demo-hint">Démonstration : saisissez n\'importe quel e-mail et mot de passe.</p>':''}<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="lnk" data-forgot>Mot de passe oublié ?</button>${cfg.fixed?'':`<button class="lnk" data-cfg style="color:#8d9bb0">Projet : ${esc((cfg.url||'').replace(/^https?:\/\//,'').split('.')[0])} · changer</button>`}</div>`);
   const f=A.$('form',c),btn=A.$('[data-go-btn]',c);
   const setMode=m=>{mode=m;A.$$('[data-m]',c).forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));A.$$('[data-only]',c).forEach(x=>x.hidden=!x.dataset.only.split(' ').includes(m));
    btn.textContent=m==='pwd'?'Se connecter':m==='link'?'Recevoir le lien de connexion':'Créer mon compte';A.$('[name=pwd]',c).autocomplete=m==='new'?'new-password':'current-password';msg(c,'')};
@@ -1460,6 +1541,7 @@ A.auth={close,
  setup(){
   const cfg=A.config()||{};
   const c=open(`${head('Connecter Supabase','Base de données, photos, documents et exports de MONTASTIER sont hébergés dans votre projet Supabase.')}
+   ${MT_FIXED()?'':`<div class="demo-cta"><b>Pas encore de projet Supabase ?</b><p>Lancez l'application tout de suite avec des chantiers d'exemple. Tout reste enregistré dans ce navigateur ; vous pourrez connecter Supabase ensuite.</p><button class="b p big" type="button" data-demo>Essayer sans Supabase</button></div>`}
    <ol><li>Créez un projet gratuit sur <a href="https://supabase.com/dashboard" target="_blank" rel="noopener">supabase.com</a> (région Europe).</li>
    <li>Ouvrez <b>SQL Editor</b>, collez le script ci-dessous et cliquez <b>Run</b> : tables, droits par rôle, temps réel et stockage des fichiers sont créés.</li>
    <li>Dans <b>Project Settings → API</b>, copiez l'<b>URL du projet</b> et la clé publique <b>anon</b>, puis collez-les ici.</li></ol>
@@ -1474,6 +1556,7 @@ A.auth={close,
    <p style="font-size:13px;margin-top:14px">La clé « anon » est publique par conception : la sécurité est assurée par les règles d'accès créées par le script. Pour éviter cette étape à vos collègues, inscrivez ces deux valeurs en tête du fichier (MT_SUPABASE_URL et MT_SUPABASE_ANON_KEY).</p>`,true);
   A.$('[data-sql]',c).textContent=A.SQL;
   c.addEventListener('click',async e=>{
+   if(e.target.closest('[data-demo]')){A.setDemo(true);location.reload();return}
    if(e.target.closest('[data-copy]')){try{await navigator.clipboard.writeText(A.SQL);A.toast('Script SQL copié','ok')}catch(x){A.toast('Copie refusée : sélectionnez le texte du script','err')}}
    if(e.target.closest('[data-dl]')){const u=URL.createObjectURL(new Blob([A.SQL],{type:'text/plain'}));const a=document.createElement('a');a.href=u;a.download='montastier-schema.sql';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}});
   A.$('form',c).addEventListener('submit',async e=>{e.preventDefault();
@@ -3123,8 +3206,8 @@ const R={
   <div style="display:flex;gap:10px;flex-wrap:wrap">${A.can('chantiers','c')?`<button class="b p" data-k="loadDemo">${ico(I.plus)}${D.length?'Recharger':'Charger'} la démonstration</button>`:''}${D.length&&canP()?`<button class="b x" data-k="delDemo">${ico(I.trash)}Supprimer les ${D.length} éléments de démonstration</button>`:''}</div>`},
  production(){const c=A.config()||{};return `<h2>Supabase et mise en ligne</h2>
   <div class="mini" style="margin-bottom:16px"><div><b>${A.ready?'Connecté':'Hors ligne'}</b><span>Base de données</span></div><div><b>${A.live?'Actif':'Inactif'}</b><span>Temps réel</span></div><div><b>${A.pendingCount()}</b><span>En attente d'envoi</span></div></div>
-  <dl class="kv"><dt>Projet</dt><dd>${esc(c.url||'')}</dd><dt>Clé publique (anon)</dt><dd>${esc(c.key?c.key.slice(0,12)+'…'+c.key.slice(-6):'')}</dd><dt>Configuration</dt><dd>${c.fixed?'Intégrée au fichier (constantes MT_SUPABASE_URL / MT_SUPABASE_ANON_KEY)':'Saisie sur cet appareil'}</dd></dl>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><button class="b d" data-k="copySql">${ico(I.doc)}Copier le script SQL</button><button class="b d" data-k="dlSql">${ico(I.dl)}Télécharger schema.sql</button>${!c.fixed&&canP()?`<button class="b x" data-k="resetCfg">Changer de projet Supabase</button>`:''}</div>
+  <dl class="kv"><dt>Projet</dt><dd>${esc(c.url||'')}</dd><dt>Clé publique (anon)</dt><dd>${esc(c.key?c.key.slice(0,12)+'…'+c.key.slice(-6):'')}</dd><dt>Configuration</dt><dd>${c.demo?'Mode démonstration : Supabase simulé, données enregistrées dans ce navigateur':c.fixed?'Intégrée au fichier (constantes MT_SUPABASE_URL / MT_SUPABASE_ANON_KEY)':'Saisie sur cet appareil'}</dd></dl>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><button class="b d" data-k="copySql">${ico(I.doc)}Copier le script SQL</button><button class="b d" data-k="dlSql">${ico(I.dl)}Télécharger schema.sql</button>${c.demo?`<button class="b p" data-k="leaveDemo">Quitter la démonstration et connecter Supabase</button>`:!c.fixed&&canP()?`<button class="b x" data-k="resetCfg">Changer de projet Supabase</button>`:''}</div>
   <div class="scroll"><table class="t"><thead><tr><th>Fonction</th><th>État</th></tr></thead><tbody>${PROD.map(([f,ok,d])=>`<tr><td><b>${esc(f)}</b><br><small style="color:var(--mut)">${esc(d)}</small></td><td class="${ok?'ok-l':'no-l'}">${ok?'Opérationnel':'À ajouter'}</td></tr>`).join('')}</tbody></table></div>
   <h3 style="font-size:20px;margin:20px 0 8px">Mise en ligne pas à pas</h3><div class="md">${esc(GUIDE)}</div>
   <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><button class="b d" data-k="copyGuide">Copier le guide</button><button class="b d" data-k="dlGuide">${ico(I.dl)}Télécharger le guide (.md)</button></div>`}
@@ -3201,6 +3284,7 @@ async function onClick(e){
  if(k==='purgeH'){const lim=Date.now()-365*864e5;const D=A.S.historique.filter(h=>(h.t||0)<lim).map(h=>({k:'historique/'+h.id,op:'delete'}));if(D.length&&await A.confirm(`Purger ${D.length} entrées ?`))A.bulk(D,'Purge historique')}
  if(k==='copySql'){try{await navigator.clipboard.writeText(A.SQL);A.toast('Script SQL copié : collez-le dans Supabase → SQL Editor','ok')}catch(x){A.toast('Copie refusée par le navigateur','err')}}
  if(k==='dlSql')dl('schema.sql',new Blob([A.SQL],{type:'text/plain'}));
+ if(k==='leaveDemo'&&await A.confirm('Quitter la démonstration ? Les données d\'exemple restent dans ce navigateur mais ne seront plus affichées. Vous allez saisir l\'adresse de votre projet Supabase.','Continuer')){A.setDemo(false);location.reload()}
  if(k==='resetCfg'&&await A.confirm('Se déconnecter et saisir un autre projet Supabase sur cet appareil ?','Changer')){try{await A.db.auth.signOut()}catch(x){}A.setConfig(null);location.reload()}
  if(k==='copyGuide'){try{await navigator.clipboard.writeText(GUIDE);A.toast('Guide copié','ok')}catch(x){A.toast('Copie refusée par le navigateur','err')}}
  if(k==='dlGuide')dl('montastier-guide-mise-en-ligne.md','# MONTASTIER — mise en ligne avec Supabase\n\n'+GUIDE+'\n');

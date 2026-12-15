@@ -11,7 +11,9 @@ COLS.forEach(c=>A.S[c]=[]);
 const MT_SUPABASE_URL='';
 const MT_SUPABASE_ANON_KEY='';
 A.SB_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js';
-A.config=()=>{if(MT_SUPABASE_URL&&MT_SUPABASE_ANON_KEY)return{url:MT_SUPABASE_URL,key:MT_SUPABASE_ANON_KEY,fixed:true};try{const c=JSON.parse(localStorage.getItem('mt_supabase')||'null');if(c&&c.url&&c.key)return c}catch(e){}return null};
+A.demoMode=()=>{try{return localStorage.getItem('mt_demo')==='1'}catch(e){return false}};
+A.setDemo=on=>{try{on?localStorage.setItem('mt_demo','1'):localStorage.removeItem('mt_demo')}catch(e){}};
+A.config=()=>{if(MT_SUPABASE_URL&&MT_SUPABASE_ANON_KEY)return{url:MT_SUPABASE_URL,key:MT_SUPABASE_ANON_KEY,fixed:true};if(A.demoMode())return{url:'https://demonstration.local',key:'demo',demo:true};try{const c=JSON.parse(localStorage.getItem('mt_supabase')||'null');if(c&&c.url&&c.key)return c}catch(e){}return null};
 A.setConfig=c=>{try{c?localStorage.setItem('mt_supabase',JSON.stringify({url:c.url,key:c.key})):localStorage.removeItem('mt_supabase')}catch(e){}};
 
 /* ---------- utilitaires ---------- */
@@ -457,7 +459,7 @@ function syncUI(){
  else if(!A.online){cls='off';txt=n?`Hors connexion · ${n} en attente`:'Hors connexion'}
  else if(!A.live){cls='wait';txt=n?`Reconnexion… ${n} en attente`:'Connexion au temps réel…'}
  else if(n){cls='wait';txt=`Synchronisation… ${n} en attente`}
- else{cls='on';txt='Synchronisé · Supabase'}
+ else{cls='on';txt=(A.config()||{}).demo?'Démonstration · données locales':'Synchronisé · Supabase'}
  ['#syncSide','#syncTop'].forEach(s=>{const e=A.$(s);e.className='sync '+cls;A.$('span',e).textContent=txt;e.title=txt});
  const mc=A.$('#meCard');if(mc&&A.me.id){const h=`<span class="av">${esc(A.initials(A.me.name||A.me.email))}</span><span class="who"><b>${esc(A.me.name||A.me.email)}</b><span>${esc(A.me.role)}</span></span><button data-act="logout" aria-label="Se déconnecter" title="Se déconnecter">${A.ico(A.I.out)}</button>`;if(mc.dataset.h!==h){mc.innerHTML=h;mc.dataset.h=h}}
 }
@@ -521,6 +523,9 @@ A.start=async()=>{
  const cfg=A.config();
  if(!cfg){A.splash(null);A.auth.setup();return}
  let sb=null;
+ /* mode démonstration : client Supabase simulé, données dans ce navigateur, données d'exemple au premier lancement */
+ if(cfg.demo&&A.mockSupabase&&!(window.supabase&&window.supabase.createClient))A.mockSupabase();
+ if(cfg.demo){let n=0;const f=()=>{if(++n>240)return;if(!A.ready||!A.me||!A.me.id||!A.can('chantiers','c')||!A.demo)return setTimeout(f,500);if(!A.S.chantiers.length&&!A.demo.count())A.demo.load()};setTimeout(f,600)}
  try{if(!window.supabase||!window.supabase.createClient)await withTimeout(A.loadScript(A.SB_LIB),20000);sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,storageKey:'mt-auth'},realtime:{params:{eventsPerSecond:20}}})}
  catch(e){A.splash(null);A.loadMsg='Bibliothèque Supabase non chargée (hors connexion ?). Rechargez la page avec du réseau.';A.refresh();A.toast(A.loadMsg,'err');return}
  A.sb=sb;

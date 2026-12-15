@@ -10,7 +10,8 @@ let js='';
 for(const s of SCRIPTS){if(skip.includes(s)||!existsSync(new URL(`src/js/${s}.js`,import.meta.url)))continue;
  let code=r(`src/js/${s}.js`);if(s==='auth')code=code.replace('/*@@SQL@@*/""',()=>sql);
  if(/<\/script/i.test(code))throw new Error(`</script> interdit dans ${s}.js`);
- js+=`<script>\n${code}\n</script>\n`}
+ js+=`<script>\n${code}\n</script>\n`;
+ if(s==='core'){const mock=r('test/mock-supabase.js');if(/<\/script/i.test(mock))throw new Error('</script> interdit dans le client simulé');js+=`<script>\n/* client Supabase simulé : mode démonstration (données dans le navigateur) */\nAPP.mockSupabase=function(){\n${mock}\n};\n</script>\n`}}
 const html=r('src/head.html').replace('/*@@CSS@@*/',()=>css)+'\n'+r('src/body.html').replace('<!--@@SVGDEFS@@-->',()=>r('src/svgdefs.html'))+js+'<script>APP.start();</script>\n</body>\n</html>\n';
 writeFileSync(new URL('MONTASTIER-application-complete.html',import.meta.url),html);
 mkdirSync(new URL('dist/',import.meta.url),{recursive:true});

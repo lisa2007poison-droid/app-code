@@ -1,5 +1,6 @@
 /* MONTASTIER — comptes Supabase : connexion, création de compte, lien magique, mot de passe oublié, configuration du projet */
 (()=>{
+const MT_FIXED=()=>{const c=APP.config();return !!(c&&c.fixed)};
 const A=APP,esc=A.esc,ico=A.ico,I=A.I;
 A.SQL=/*@@SQL@@*/"";
 const logo=`<svg viewBox="0 0 40 40" aria-hidden="true"><use href="#mk"/></svg>`;
@@ -27,7 +28,7 @@ A.auth={close,
     <div class="msg" data-msg hidden></div>
     <button class="b p big" type="submit" data-go-btn>Se connecter</button>
    </form>
-   <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="lnk" data-forgot>Mot de passe oublié ?</button>${cfg.fixed?'':`<button class="lnk" data-cfg style="color:#8d9bb0">Projet : ${esc((cfg.url||'').replace(/^https?:\/\//,'').split('.')[0])} · changer</button>`}</div>`);
+   ${cfg.demo?'<p class="demo-hint">Démonstration : saisissez n\'importe quel e-mail et mot de passe.</p>':''}<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="lnk" data-forgot>Mot de passe oublié ?</button>${cfg.fixed?'':`<button class="lnk" data-cfg style="color:#8d9bb0">Projet : ${esc((cfg.url||'').replace(/^https?:\/\//,'').split('.')[0])} · changer</button>`}</div>`);
   const f=A.$('form',c),btn=A.$('[data-go-btn]',c);
   const setMode=m=>{mode=m;A.$$('[data-m]',c).forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));A.$$('[data-only]',c).forEach(x=>x.hidden=!x.dataset.only.split(' ').includes(m));
    btn.textContent=m==='pwd'?'Se connecter':m==='link'?'Recevoir le lien de connexion':'Créer mon compte';A.$('[name=pwd]',c).autocomplete=m==='new'?'new-password':'current-password';msg(c,'')};
@@ -56,6 +57,7 @@ A.auth={close,
  setup(){
   const cfg=A.config()||{};
   const c=open(`${head('Connecter Supabase','Base de données, photos, documents et exports de MONTASTIER sont hébergés dans votre projet Supabase.')}
+   ${MT_FIXED()?'':`<div class="demo-cta"><b>Pas encore de projet Supabase ?</b><p>Lancez l'application tout de suite avec des chantiers d'exemple. Tout reste enregistré dans ce navigateur ; vous pourrez connecter Supabase ensuite.</p><button class="b p big" type="button" data-demo>Essayer sans Supabase</button></div>`}
    <ol><li>Créez un projet gratuit sur <a href="https://supabase.com/dashboard" target="_blank" rel="noopener">supabase.com</a> (région Europe).</li>
    <li>Ouvrez <b>SQL Editor</b>, collez le script ci-dessous et cliquez <b>Run</b> : tables, droits par rôle, temps réel et stockage des fichiers sont créés.</li>
    <li>Dans <b>Project Settings → API</b>, copiez l'<b>URL du projet</b> et la clé publique <b>anon</b>, puis collez-les ici.</li></ol>
@@ -70,6 +72,7 @@ A.auth={close,
    <p style="font-size:13px;margin-top:14px">La clé « anon » est publique par conception : la sécurité est assurée par les règles d'accès créées par le script. Pour éviter cette étape à vos collègues, inscrivez ces deux valeurs en tête du fichier (MT_SUPABASE_URL et MT_SUPABASE_ANON_KEY).</p>`,true);
   A.$('[data-sql]',c).textContent=A.SQL;
   c.addEventListener('click',async e=>{
+   if(e.target.closest('[data-demo]')){A.setDemo(true);location.reload();return}
    if(e.target.closest('[data-copy]')){try{await navigator.clipboard.writeText(A.SQL);A.toast('Script SQL copié','ok')}catch(x){A.toast('Copie refusée : sélectionnez le texte du script','err')}}
    if(e.target.closest('[data-dl]')){const u=URL.createObjectURL(new Blob([A.SQL],{type:'text/plain'}));const a=document.createElement('a');a.href=u;a.download='montastier-schema.sql';a.click();setTimeout(()=>URL.revokeObjectURL(u),3000)}});
   A.$('form',c).addEventListener('submit',async e=>{e.preventDefault();

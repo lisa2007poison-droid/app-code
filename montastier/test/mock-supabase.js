@@ -1,5 +1,5 @@
-/* Faux client Supabase (tests et démonstration hors ligne) : base en mémoire persistée dans localStorage,
-   temps réel simulé, stockage de fichiers en mémoire, authentification factice. Ne jamais utiliser en production. */
+/* Client Supabase simulé, pour les tests et le mode démonstration de l'application : base persistée dans
+   localStorage, temps réel simulé, fichiers en mémoire, authentification factice. Aucune donnée ne quitte le navigateur. */
 (()=>{
 const LS='mock_db_v1',SS='mock_session_v1';
 const load=()=>{try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){return{}}};

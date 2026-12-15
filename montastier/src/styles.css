@@ -401,3 +401,9 @@ dl.kv dd{margin:0;padding:10px 0;border-bottom:1px solid var(--line)}
 .ripple{position:absolute;border-radius:50%;transform:scale(0);background:rgba(255,255,255,.35);animation:rip .7s var(--e-out);pointer-events:none}
 @keyframes rip{to{transform:scale(4);opacity:0}}
 kbd{font-family:var(--f)}
+/* mode démonstration */
+.demo-cta{margin:4px 0 18px;padding:16px 18px;border-radius:18px;background:linear-gradient(135deg,rgba(255,106,19,.16),rgba(255,106,19,.04));border:1px solid rgba(255,106,19,.35)}
+.demo-cta b{display:block;font-size:17px;color:#fff}
+.demo-cta p{margin:6px 0 14px!important;color:#c9d2de!important}
+.demo-cta .b{width:100%}
+.demo-hint{margin:10px 0 0!important;font-size:13.5px;color:#ffc79a!important}

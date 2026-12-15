@@ -25,6 +25,14 @@ Toutes les commandes ci-dessous se lancent depuis ce dossier `montastier/`.
 | `site/dist/` | **Le site prêt à héberger**, avec l'application incluse dans `site/dist/app/` |
 | `tools/` | Génération des visuels du site et des aperçus de démonstration |
 
+## Essayer tout de suite, sans Supabase
+
+Ouvrez `MONTASTIER-application-complete.html` dans un navigateur d'ordinateur (Chrome, Edge, Firefox ou Safari)
+et cliquez sur **Essayer sans Supabase** : l'application se lance avec des chantiers d'exemple, enregistrés
+seulement dans ce navigateur. Pour passer ensuite à la vraie base : **Paramètres → Supabase et mise en ligne →
+Quitter la démonstration et connecter Supabase**. Sur téléphone, une pièce jointe HTML ne s'exécute pas :
+utilisez l'aperçu en ligne ou l'application hébergée.
+
 ## Mise en ligne (15 minutes)
 
 1. **Créer un projet** sur [supabase.com](https://supabase.com) (l'offre gratuite suffit pour démarrer).
@@ -105,6 +113,10 @@ node test/smoke.mjs /tmp/captures
 
 ```bash
 node test/parcours.mjs /tmp/captures
+```
+
+```bash
+node test/fichier.mjs /tmp/captures/fichier
 ```
 
 Site vitrine :
